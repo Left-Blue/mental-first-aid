@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>精神急救（暂行测试）</title>
+<style>
+  :root{
+    --bg:#120f0a;
+    --ink:#f2e9d8;
+    --ink-soft:#cbbfa9;
+    --muted:#9a8d76;
+    --warm:#f3d9a4;
+    --warm-strong:#f7c877;
+    --halo:243, 217, 164;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    min-height:100dvh;
+    background:radial-gradient(120% 90% at 50% -10%, #241c12 0%, #16120c 45%, #0d0b07 100%);
+    color:var(--ink);
+    font-family:-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Source Han Sans SC", sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background:radial-gradient(60% 45% at 50% 38%, rgba(var(--halo), .12), transparent 70%);
+    pointer-events:none;
+    z-index:0;
+  }
+  #app{
+    position:relative; z-index:1;
+    min-height:100dvh;
+    display:flex; flex-direction:column;
+    padding:18px 20px calc(24px + env(safe-area-inset-bottom));
+  }
+  header{
+    text-align:center;
+    font-size:.82rem;
+    letter-spacing:.28em;
+    color:var(--muted);
+    padding-top:env(safe-area-inset-top);
+    user-select:none;
+  }
+  header .tag{ letter-spacing:.12em; opacity:.7; margin-left:.5em; }
+
+  .stage{
+    position:relative;
+    flex:1;
+    display:flex;
+    min-height:0;
+  }
+  .screen{
+    position:absolute; inset:0;
+    display:flex;
+    overflow-y:auto;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .9s ease;
+    -webkit-overflow-scrolling:touch;
+  }
+  .screen.active{ opacity:1; pointer-events:auto; }
+  .screen .inner{
+    margin:auto;
+    width:100%;
+    max-width:36em;
+    padding:24px 12px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:1.15rem;
+    text-align:center;
+  }
+
+  /* —— 呼吸灯 —— */
+  .breathArea{
+    position:relative;
+    width:min(74vw, 340px);
+    height:min(74vw, 340px);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transform:scale(.78);
+    will-change:transform;
+  }
+  .halo{
+    position:absolute; inset:0;
+    border-radius:50%;
+    background:radial-gradient(circle, rgba(var(--halo), .50) 0%, rgba(var(--halo), .20) 38%, rgba(var(--halo), .05) 62%, transparent 74%);
+    filter:blur(6px);
+    opacity:.45;
+    will-change:opacity;
+  }
+  .orb{
+    position:relative; z-index:1;
+    width:32%; aspect-ratio:1;
+    border-radius:50%;
+    background:radial-gradient(circle at 42% 38%, #fff6e2 0%, #f6ddaf 45%, #e4b877 100%);
+    box-shadow:
+      0 0 30px 12px rgba(var(--halo), .45),
+      0 0 90px 40px rgba(var(--halo), .18);
+    filter:blur(.4px);
+  }
+
+  .phase{
+    margin:0;
+    min-height:1.6em;
+    font-size:clamp(1.05rem, 4.4vw, 1.25rem);
+    letter-spacing:.08em;
+    color:var(--warm);
+  }
+  .comfort{
+    margin:0;
+    max-width:22em;
+    font-size:clamp(1rem, 4.2vw, 1.12rem);
+    line-height:1.85;
+    letter-spacing:.02em;
+    color:var(--ink-soft);
+    opacity:.92;
+  }
+  .guide{
+    margin:0;
+    max-width:22em;
+    font-size:clamp(.92rem, 3.9vw, 1rem);
+    line-height:1.9;
+    color:var(--muted);
+  }
+
+  .lead{
+    margin:0;
+    font-size:clamp(1.25rem, 5vw, 1.55rem);
+    font-weight:500;
+    letter-spacing:.04em;
+  }
+  .body{
+    margin:0;
+    font-size:clamp(1rem, 4.2vw, 1.1rem);
+    line-height:1.9;
+    color:var(--ink-soft);
+  }
+  .soft{
+    margin:0;
+    font-size:.95rem;
+    line-height:1.8;
+    color:var(--muted);
+  }
+
+  .actions{
+    display:flex;
+    gap:.9rem;
+    flex-wrap:wrap;
+    justify-content:center;
+    margin-top:.5rem;
+  }
+  button{
+    font:inherit;
+    color:var(--warm);
+    background:rgba(var(--halo), .08);
+    border:1px solid rgba(var(--halo), .35);
+    padding:.8em 1.7em;
+    min-height:44px;
+    border-radius:999px;
+    cursor:pointer;
+    transition:background .25s ease, border-color .25s ease, transform .15s ease;
+  }
+  button:hover{ background:rgba(var(--halo), .16); border-color:rgba(var(--halo), .6); }
+  button:active{ transform:scale(.97); }
+  button:focus-visible{ outline:2px solid var(--warm); outline-offset:3px; }
+  button.primary{
+    color:#2a1f0c;
+    background:linear-gradient(180deg, #f8e2b6, #edc684);
+    border-color:transparent;
+    font-weight:600;
+  }
+  button.primary:hover{ background:linear-gradient(180deg, #fbe9c4, #f2d193); }
+
+  /* —— 文章 —— */
+  .screen.letter{ text-align:left; }
+  .letter .inner{
+    align-items:flex-start;
+    max-width:33em;
+    gap:0;
+    text-align:left;
+  }
+  .letter p{
+    margin:0 0 1.15em;
+    font-size:clamp(.98rem, 4vw, 1.06rem);
+    line-height:1.95;
+    letter-spacing:.01em;
+    color:var(--ink-soft);
+  }
+  .letter .letterTitle{
+    font-size:clamp(1.08rem, 4.6vw, 1.2rem);
+    font-weight:600;
+    letter-spacing:.05em;
+    color:var(--ink);
+    margin-bottom:1.4em;
+  }
+  .letter .signature{
+    align-self:flex-end;
+    text-align:right;
+    color:var(--muted);
+    font-size:.95rem;
+    margin-top:.3em;
+    margin-bottom:1.6em;
+  }
+  .divider{
+    width:100%;
+    height:1px;
+    background:linear-gradient(90deg, transparent, rgba(var(--halo), .3), transparent);
+    margin:.4rem 0 1.2rem;
+  }
+  .helpline{
+    font-size:.86rem !important;
+    line-height:1.85 !important;
+    color:var(--muted) !important;
+    margin-bottom:.5em !important;
+  }
+  .helpline strong{ color:var(--warm); font-weight:600; }
+  .letter .actions{ align-self:center; margin-top:1rem; }
+  .disclaimer{
+    align-self:center;
+    text-align:center;
+    font-size:.78rem !important;
+    color:#7d715e !important;
+    margin-bottom:0 !important;
+  }
+
+  @keyframes fadeIn{
+    from{ opacity:0; transform:translateY(4px); }
+    to{ opacity:1; transform:none; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>精神急救<span class="tag">暂行测试</span></header>
+
+  <div class="stage">
+
+    <!-- 第一屏：呼吸灯 -->
+    <section id="intro" class="screen active">
+      <div class="inner">
+        <div class="breathArea" aria-hidden="true">
+          <div class="halo"></div>
+          <div class="orb"></div>
+        </div>
+        <p class="phase" id="phase"></p>
+        <p class="comfort" id="comfort"></p>
+        <p class="guide">请跟随深呼吸一下吧，不管效果如何只是试一下不要有负担，试一下就好。</p>
+      </div>
+    </section>
+
+    <!-- 第二屏：询问 -->
+    <section id="question" class="screen">
+      <div class="inner">
+        <p class="lead">是否好一些了？</p>
+        <p class="body">有没有看一篇文章的想法，不长，只是一个陌生人想对你说的。</p>
+        <p class="soft">不想的话完全没关系，希望您能够轻松一些。</p>
+        <div class="actions">
+          <button id="readLetter" class="primary">想看</button>
+          <button id="skipLetter">先不用</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 不想看：轻柔收尾 -->
+    <section id="declined" class="screen">
+      <div class="inner">
+        <p class="lead">没关系。</p>
+        <p class="body">那就不看，就这样待一会儿也很好。</p>
+        <p class="soft">灯还在这里。想再看一会儿，或者改主意，都可以。</p>
+        <div class="actions">
+          <button id="backToBreath">回到灯边</button>
+          <button id="stillRead">还是想看</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 文章 -->
+    <section id="letter" class="screen letter">
+      <div class="inner">
+        <p class="letterTitle">一个朋友想对你说的话</p>
+
+        <p>朋友们，不要轻易离开。请试着再活一下，再尝试一下活着。</p>
+
+        <p>不是要成为别人家孩子那样活着，<br>不是要成家立业、家庭美满那样活着，<br>不是要顶天立地、独当一面那样活着，<br>只为自己自私地活，极为自私地活着。</p>
+
+        <p>从小就被教育着不要自私，因为自私的对立面——无私，被誉为一个极为高尚的品德。为他人着想，为社会着想，为家庭、为伴侣、为朋友着想，甚至突然产生一次“为自己着想”，都会觉得自己是不是太自私了。</p>
+
+        <p>朋友们，不是这样，不是这样的。</p>
+
+        <p>你赤条条地来到人间，自己疯狂呼吸空气，汲取养分，努力存活，经过各种竞争、考验、磨难，最终塑造了一个如此独特有魅力的人物与角色。一切的行为，都是为了让这个角色动下去。</p>
+
+        <p>“你要是考不到这个分数，就读不了好大学，就没有一个好前途。”——这句话如果影响到你的角色，那就让它滚。</p>
+
+        <p>“你不努力工作就挣不了钱，以后怎么成家立业？”——滚。</p>
+
+        <p>“你一个人孤苦伶仃，没有家庭，老了都没人管你。”——滚。</p>
+
+        <p>“你应该更优秀更上进，应该找到更好的工作，有更多技能，获得更大的成就。”——让这些滚远些。</p>
+
+        <p>要自私地活。自私是在给生命退路，你平时偷偷攒下的，是对生命的放过。当哪天你真的想结束生命时，这些放过会放过你的生命。</p>
+
+        <p>你自私地忙里偷闲玩会儿游戏，你自私地不顾家人反对养只小猫，你自私地耗费一下午本该学习的时光去公园晒太阳。在你哪天突然想放弃整个生命时，那天自私玩的未通关的游戏，那天收养的蹦蹦跳跳的小猫，那天在树下憧憬的、想在这边继续晒的太阳，都会让你继续自私地为自己活下去。</p>
+
+        <p>我们成长过程中会扮演很多角色：父母、孩子、伴侣、同事、朋友，但是这些人生都是基于你自己之上。在各种角色责任里，你会更自觉地成为他人的避风港，却忘了自己该栖身在何处。我们会尽力顾全大局，却忘了自己才是这辈子最重要的大局。</p>
+
+        <p>我不知道我的朋友，你扮演了多少避风港，维持了多少大局。所以请试着再活一下，自私地不考虑他人，只为你活一下。</p>
+
+        <p class="signature">—— 一个朋友</p>
+
+        <div class="divider"></div>
+        <p class="helpline">如果你觉得这一刻太难熬，可以拨打 <strong>12356</strong>（全国心理援助热线，24小时），或 <strong>400-161-9995</strong>（希望24热线）。不必一个人扛。</p>
+        <div class="actions">
+          <button id="backFromLetter">回到灯边</button>
+        </div>
+        <p class="disclaimer">这不是治疗，也不能替代专业帮助。</p>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var screens = {
+    intro: document.getElementById("intro"),
+    question: document.getElementById("question"),
+    declined: document.getElementById("declined"),
+    letter: document.getElementById("letter")
+  };
+
+  var area = document.querySelector(".breathArea");
+  var halo = document.querySelector(".halo");
+  var phaseEl = document.getElementById("phase");
+  var comfortEl = document.getElementById("comfort");
+
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var LOW = reduceMotion ? 0.9 : 0.78;
+
+  // 每轮换一组提示和一句安慰，减少重复带来的单调感
+  var IN_WORDS = [
+    "慢慢吸一口气…",
+    "轻轻吸一口气…",
+    "吸一点点就好…",
+    "慢慢吸，不用太满…"
+  ];
+  var OUT_WORDS = [
+    "慢慢呼出来…",
+    "把气轻轻放掉…",
+    "呼出来，慢一点…",
+    "慢慢吐出来…"
+  ];
+  var COMFORT = [
+    "不用做得很好，跟着灯就好。",
+    "走神了也没关系，回来就行。",
+    "这一刻，什么都不用想。",
+    "你已经在照顾自己了。"
+  ];
+
+  var IN = 4000;      // 吸气 4 秒
+  var OUT = 6000;     // 呼气 6 秒
+  var ROUNDS = 4;     // 呼吸 4 轮后询问
+  var timer = null;
+  var round = 0;
+
+  function show(name) {
+    Object.keys(screens).forEach(function (k) {
+      var el = screens[k];
+      var on = k === name;
+      el.classList.toggle("active", on);
+      el.inert = !on;
+      el.setAttribute("aria-hidden", String(!on));
+    });
+  }
+
+  function pulseText(el) {
+    el.style.animation = "none";
+    void el.offsetWidth;
+    el.style.animation = "fadeIn .9s ease both";
+  }
+
+  function resetBreath() {
+    clearTimeout(timer);
+    timer = null;
+    round = 0;
+    phaseEl.style.animation = "none";
+    phaseEl.textContent = "";
+    comfortEl.style.animation = "none";
+    comfortEl.textContent = "";
+    area.style.transition = "none";
+    area.style.transform = "scale(" + LOW + ")";
+    halo.style.transition = "none";
+    halo.style.opacity = "0.45";
+    void area.offsetWidth; // 强制回流，保证下一次过渡生效
+  }
+
+  function inhalePhase() {
+    var i = round % IN_WORDS.length;
+    phaseEl.textContent = IN_WORDS[i];
+    pulseText(phaseEl);
+    comfortEl.textContent = COMFORT[i % COMFORT.length];
+    pulseText(comfortEl);
+    area.style.transition = "transform " + IN + "ms cubic-bezier(.37,0,.63,1)";
+    area.style.transform = "scale(1)";
+    halo.style.transition = "opacity " + IN + "ms ease-in-out";
+    halo.style.opacity = "1";
+    timer = setTimeout(exhalePhase, IN);
+  }
+
+  function exhalePhase() {
+    var i = round % OUT_WORDS.length;
+    phaseEl.textContent = OUT_WORDS[i];
+    pulseText(phaseEl);
+    area.style.transition = "transform " + OUT + "ms cubic-bezier(.37,0,.63,1)";
+    area.style.transform = "scale(" + LOW + ")";
+    halo.style.transition = "opacity " + OUT + "ms ease-in-out";
+    halo.style.opacity = "0.45";
+    timer = setTimeout(function () {
+      round++;
+      if (round >= ROUNDS) {
+        phaseEl.textContent = "";
+        phaseEl.style.animation = "none";
+        show("question");
+      } else {
+        inhalePhase();
+      }
+    }, OUT);
+  }
+
+  function startBreath() {
+    resetBreath();
+    show("intro");
+    timer = setTimeout(inhalePhase, 700);
+  }
+
+  document.getElementById("readLetter").addEventListener("click", function () { show("letter"); });
+  document.getElementById("skipLetter").addEventListener("click", function () { show("declined"); });
+  document.getElementById("backToBreath").addEventListener("click", startBreath);
+  document.getElementById("stillRead").addEventListener("click", function () { show("letter"); });
+  document.getElementById("backFromLetter").addEventListener("click", startBreath);
+
+  startBreath();
+})();
+</script>
+</body>
+</html>
